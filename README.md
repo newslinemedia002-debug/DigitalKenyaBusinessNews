@@ -41,7 +41,7 @@ cards, logo-image masthead. It includes `app/layout.js` as it stood at that time
 Note that the file's AdSense and Search Console lines are still in the project, so
 copying that `layout.js` back would drop them.
 
-## Restoring a theme
+## Restoring a theme    
 
 From the project root (`Trending news kenya - Copy`):
 
