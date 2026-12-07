@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import {
   articleImageUrl,
@@ -13,13 +12,13 @@ import {
   dateline,
   formatDate,
   readingTime,
-  remoteImageUrl,
   sectionLabel,
   siteUrl,
 } from '@/lib/site'
 import ArticleBody from '@/components/ArticleBody'
 import ShareBar from '@/components/ShareBar'
 import StoryCard from '@/components/StoryCard'
+import StoryImage from '@/components/StoryImage'
 import MostRead from '@/components/MostRead'
 import styles from '@/app/article.module.css'
 
@@ -229,26 +228,16 @@ export default async function ArticlePage({ params }) {
       {article.image && (
         <figure className={styles.hero}>
           <div className={styles.heroFrame}>
-            {article.remoteImage ? (
-              /* Publisher images are third-party URLs; bypass the Next image proxy. */
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={remoteImageUrl(article.image.src)}
-                alt={article.image.alt || article.title}
-                className={styles.heroImg}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <Image
-                src={article.image.src}
-                alt={article.image.alt || article.title}
-                fill
-                sizes="(max-width: 1320px) 100vw, 1320px"
-                className={styles.heroImg}
-                priority
-              />
-            )}
+            <StoryImage
+              src={article.image.src}
+              alt={article.image.alt || article.title}
+              remote={article.remoteImage}
+              fill
+              sizes="(max-width: 1320px) 100vw, 1320px"
+              className={styles.heroImg}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+              priority
+            />
           </div>
           {(article.image.caption || article.wire || article.image.credit) && (
             <figcaption>

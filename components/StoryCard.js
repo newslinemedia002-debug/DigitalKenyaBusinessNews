@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import Image from 'next/image'
-import { relativeTime, remoteImageUrl, sectionLabel } from '@/lib/site'
+import StoryImage from './StoryImage'
+import { relativeTime, sectionLabel } from '@/lib/site'
 import styles from './Stories.module.css'
 
 function Meta({ article, variant }) {
@@ -47,31 +47,19 @@ export default function StoryCard({
 
   return (
     <article className={`${styles.story} ${styles[variant] || ''}`}>
-      {showImage &&
-        (remote ? (
-          <Link href={href} className={styles.media} tabIndex={-1} aria-hidden="true">
-            {/* Publisher images are third-party URLs, printed without a Next image proxy. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={remoteImageUrl(article.image.src)}
-              alt={article.image.alt || article.title}
-              className={`${styles.mediaImg} ${styles.mediaImgFill}`}
-              loading={priority ? 'eager' : 'lazy'}
-              referrerPolicy="no-referrer"
-            />
-          </Link>
-        ) : (
-          <Link href={href} className={styles.media} tabIndex={-1} aria-hidden="true">
-            <Image
-              src={article.image.src}
-              alt={article.image.alt || article.title}
-              fill
-              sizes={imageSizes}
-              className={styles.mediaImg}
-              priority={priority}
-            />
-          </Link>
-        ))}
+      {showImage && (
+        <Link href={href} className={styles.media} tabIndex={-1} aria-hidden="true">
+          <StoryImage
+            src={article.image.src}
+            alt={article.image.alt || article.title}
+            remote={remote}
+            fill
+            sizes={imageSizes}
+            className={`${styles.mediaImg}${remote ? ` ${styles.mediaImgFill}` : ''}`}
+            priority={priority}
+          />
+        </Link>
+      )}
 
       <div className={styles.body}>
         <div className={styles.kickerRow}>

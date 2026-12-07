@@ -10,6 +10,8 @@
  * Only hosts belonging to the publishers we syndicate are allowed, so the
  * route cannot be used as an open proxy.
  */
+import { FALLBACK_IMAGE } from '@/lib/site'
+
 const ALLOWED_HOSTS = [
   'nation.africa',
   'standardmedia.co.ke',
@@ -75,6 +77,21 @@ function refererFor(hostname) {
 export const runtime = 'nodejs'
 export const revalidate = 86400
 
+/**
+ * A publisher that answers 402/403/404, times out or sends back HTML leaves us
+ * with no picture. Rather than a broken frame, hand the browser the site's
+ * alternative image so the card or hero still looks finished.
+ */
+function fallback(request) {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: new URL(FALLBACK_IMAGE, request.url).toString(),
+      'Cache-Control': 'no-store',
+    },
+  })
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const raw = searchParams.get('url')
@@ -106,17 +123,17 @@ export async function GET(request) {
     })
 
     if (!upstream.ok) {
-      return new Response('Publisher image unavailable.', { status: 502 })
+      return fallback(request)
     }
 
     const type = upstream.headers.get('content-type') || ''
     if (!type.startsWith('image/')) {
-      return new Response('Publisher did not return an image.', { status: 502 })
+      return fallback(request)
     }
 
     const bytes = await upstream.arrayBuffer()
     if (bytes.byteLength > MAX_BYTES) {
-      return new Response('Image is too large.', { status: 502 })
+      return fallback(request)
     }
 
     return new Response(bytes, {
@@ -129,6 +146,6 @@ export async function GET(request) {
       },
     })
   } catch {
-    return new Response('Could not fetch the publisher image.', { status: 502 })
+    return fallback(request)
   }
 }
