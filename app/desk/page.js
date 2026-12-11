@@ -43,7 +43,7 @@ export default async function DashboardPage() {
     admin ? listUsers() : Promise.resolve([]),
   ])
 
-  const recent = recentlyPublished.filter((story) => !story.wire).slice(0, 5)
+  const recent = recentlyPublished.slice(0, 5)
 
   return (
     <>

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { requireUser } from '@/lib/desk/guard'
-import { STATUS_LABEL, listStories } from '@/lib/desk/stories'
+import { STATUS_LABEL, countStories, listStories } from '@/lib/desk/stories'
 import { SECTIONS, relativeTime, sectionLabel } from '@/lib/site'
 import styles from '../desk.module.css'
 
@@ -16,8 +16,25 @@ const FILTERS = [
   { value: 'published', label: 'Published' },
 ]
 
+// The desk story list shows 10 stories per page.
+const PAGE_SIZE = 10
+
 function badgeClass(status) {
   return status === 'draft' ? styles.badgeDraft : styles.badgePublished
+}
+
+/**
+ * Link to a page of the story list, keeping the current filters.
+ */
+function listQuery({ status, section, q, mine, page }) {
+  const query = new URLSearchParams()
+  if (status && status !== 'all') query.set('status', status)
+  if (section) query.set('section', section)
+  if (q) query.set('q', q)
+  if (mine) query.set('mine', '1')
+  if (page && page > 1) query.set('page', String(page))
+  const suffix = query.toString()
+  return `/desk/stories${suffix ? `?${suffix}` : ''}`
 }
 
 export default async function StoriesPage({ searchParams }) {
@@ -28,15 +45,22 @@ export default async function StoriesPage({ searchParams }) {
   const q = typeof params.q === 'string' ? params.q : ''
   const mine = params.mine === '1'
 
-  // The newest 200 rows load quickly on a big archive; older ones are still
-  // there, in the archive, one filter away.
-  const stories = await listStories({
+  // The list is paginated: 10 stories per page, so a desk screen never
+  // downloads the whole archive to draw the first pages.
+  const pageRaw = parseInt(String(params.page || ''), 10)
+  const page = pageRaw > 0 ? pageRaw : 1
+  const offset = (page - 1) * PAGE_SIZE
+  const listArgs = {
     status,
     section: section || undefined,
     q: q || undefined,
     authorUid: mine ? user.id : undefined,
-    limit: 200,
-  })
+  }
+  // A search covers story copy, so it shows every match; the plain list
+  // pages through the newest stories.
+  const stories = q ? await listStories(listArgs) : await listStories({ ...listArgs, limit: PAGE_SIZE, offset })
+  const total = q ? null : await countStories(listArgs)
+  const totalPages = total == null ? null : Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <>
@@ -48,7 +72,7 @@ export default async function StoriesPage({ searchParams }) {
             {stories.length} {stories.length === 1 ? 'story' : 'stories'}
             {status === 'all' ? '' : ` marked ${STATUS_LABEL[status]?.toLowerCase()}`}
             {section ? ` in ${sectionLabel(section)}` : ''}
-            {stories.length >= 200 ? ' (the newest 200; use a filter to go further back)' : ''}.
+            {!q && total != null ? ` (page ${page} of ${totalPages})` : ''}.
           </p>
         </div>
         <div className={styles.headActions}>
@@ -129,6 +153,14 @@ export default async function StoriesPage({ searchParams }) {
           </p>
         )}
       </section>
+
+      {!q && total != null ? (
+        <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+          {page > 1 ? <Link href={listQuery({ status, section, q, mine, page: page - 1 })} className={styles.btn}>‹ Previous</Link> : null}
+          <span className={styles.muted}>Page {page} of {totalPages}</span>
+          {page < totalPages ? <Link href={listQuery({ status, section, q, mine, page: page + 1 })} className={styles.btn}>Next ›</Link> : null}
+        </div>
+      ) : null}
     </>
   )
 }
