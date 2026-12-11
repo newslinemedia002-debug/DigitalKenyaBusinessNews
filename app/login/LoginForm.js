@@ -30,8 +30,8 @@ export default function LoginForm() {
         return
       }
 
+      // One navigation only: the desk renders on the server for this editor.
       router.replace('/desk')
-      router.refresh()
     } catch {
       setError('Could not reach the newsroom. Check your connection and try again.')
       setPending(false)

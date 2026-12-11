@@ -28,11 +28,14 @@ export default async function StoriesPage({ searchParams }) {
   const q = typeof params.q === 'string' ? params.q : ''
   const mine = params.mine === '1'
 
+  // The newest 200 rows load quickly on a big archive; older ones are still
+  // there, in the archive, one filter away.
   const stories = await listStories({
     status,
     section: section || undefined,
     q: q || undefined,
     authorUid: mine ? user.id : undefined,
+    limit: 200,
   })
 
   return (
@@ -44,7 +47,8 @@ export default async function StoriesPage({ searchParams }) {
           <p className={styles.lede}>
             {stories.length} {stories.length === 1 ? 'story' : 'stories'}
             {status === 'all' ? '' : ` marked ${STATUS_LABEL[status]?.toLowerCase()}`}
-            {section ? ` in ${sectionLabel(section)}` : ''}.
+            {section ? ` in ${sectionLabel(section)}` : ''}
+            {stories.length >= 200 ? ' (the newest 200; use a filter to go further back)' : ''}.
           </p>
         </div>
         <div className={styles.headActions}>

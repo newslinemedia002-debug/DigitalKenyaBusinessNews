@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { listUsers, ROLE_LABEL } from '@/lib/desk/accounts'
 import { requireUser } from '@/lib/desk/guard'
-import { STATUS_LABEL, listStories } from '@/lib/desk/stories'
+import { STATUS_LABEL, countByStatus, listStories } from '@/lib/desk/stories'
 import { formatDate, relativeTime } from '@/lib/site'
 import QuickPublish from './QuickPublish'
 import WireRefresh from './WireRefresh'
@@ -34,18 +34,16 @@ export default async function DashboardPage() {
   const user = await requireUser()
   const admin = user.role === 'admin'
 
-  const [stories, team] = await Promise.all([
-    listStories({}),
+  // Small, bounded reads: the dashboard shows a short queue and a short list
+  // of what is live, so it must not download the whole archive to draw them.
+  const [queue, recentlyPublished, counts, team] = await Promise.all([
+    listStories({ status: 'draft', authorUid: admin ? undefined : user.id, limit: 6 }),
+    listStories({ status: 'published', limit: 40 }),
+    countByStatus(user),
     admin ? listUsers() : Promise.resolve([]),
   ])
 
-  const published = stories.filter((story) => story.status === 'published')
-  const drafts = stories.filter((story) => story.status === 'draft')
-  const mine = stories.filter((story) => story.authorUid === user.id)
-  const myDrafts = mine.filter((story) => story.status === 'draft')
-
-  const queue = (admin ? drafts : myDrafts).slice(0, 6)
-  const recent = published.slice(0, 5)
+  const recent = recentlyPublished.filter((story) => !story.wire).slice(0, 5)
 
   return (
     <>
@@ -73,9 +71,9 @@ export default async function DashboardPage() {
       <QuickPublish />
 
       <section className={styles.stats} aria-label="At a glance">
-        <Stat value={published.length} label="On the site" />
-        <Stat value={drafts.length} label="Drafts" />
-        <Stat value={mine.length} label="Your stories" />
+        <Stat value={counts.published} label="On the site" />
+        <Stat value={counts.draft} label="Drafts" />
+        <Stat value={counts.mine} label="Your stories" />
         {admin ? <Stat value={team.length} label="Accounts" /> : null}
       </section>
 

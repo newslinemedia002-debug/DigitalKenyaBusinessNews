@@ -13,7 +13,10 @@ export async function GET() {
   const blocked = notWritableResponse()
   if (blocked) return blocked
 
-  const [users, allStories] = await Promise.all([listUsers(), readCollection('articles')])
+  const [users, allStories] = await Promise.all([
+    listUsers(),
+    readCollection('articles', null, { select: 'authorUid,status,wire' }),
+  ])
   const stories = allStories.filter((story) => !story.wire)
   const counts = stories.reduce((map, story) => {
     map[story.authorUid] = (map[story.authorUid] || 0) + 1
