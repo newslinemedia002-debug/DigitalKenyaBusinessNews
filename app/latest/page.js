@@ -9,9 +9,9 @@ import {
 } from '@/lib/site'
 import styles from '@/app/inner.module.css'
 
-// The archive changes only when the desk writes, so a 30-second cache is
-// enough to keep the page current while making repeat visits instant.
-export const revalidate = 30
+// The archive changes only when the desk writes. Ten minutes in the route
+// cache keeps the page current without re-rendering it on every visit.
+export const revalidate = 600
 
 export const metadata = {
   title: 'Latest news from Kenya and the world',
@@ -37,9 +37,16 @@ const DATE_KEY = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
+// Printing every stored story made this page megabytes long, and each
+// regeneration sent the whole thing through a function. The newest 150 keep
+// the page useful and small; the rest stay reachable by section, topic and
+// search.
+const LATEST_LIMIT = 150
+
 export default async function LatestPage() {
   // Stored rows only: a reader's visit never triggers a feed fetch or a write.
-  const articles = await getAllArticles()
+  const all = await getAllArticles()
+  const articles = all.slice(0, LATEST_LIMIT)
 
   const groups = []
   for (const article of articles) {
@@ -57,7 +64,7 @@ export default async function LatestPage() {
     '@type': 'ItemList',
     name: 'Latest news',
     url: `${siteUrl()}/latest`,
-    numberOfItems: articles.length,
+    numberOfItems: all.length,
     itemListElement: articles.slice(0, 30).map((article, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -95,7 +102,9 @@ export default async function LatestPage() {
             </p>
             <h1 className={styles.headerTitle}>Latest</h1>
           </div>
-          <p className={styles.headerCount}>{articles.length} stories</p>
+          <p className={styles.headerCount}>
+            {all.length} {all.length === 1 ? 'story' : 'stories'}
+          </p>
         </div>
         <p className={styles.headerDek}>
           Every story published on the site — the newsroom&apos;s own reporting and credited wire

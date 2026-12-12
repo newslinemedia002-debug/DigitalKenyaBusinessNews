@@ -5,7 +5,7 @@ import StoryCard from '@/components/StoryCard'
 import Pagination from '@/components/Pagination'
 import styles from '@/app/inner.module.css'
 
-export const revalidate = 60
+export const revalidate = 600
 
 export function generateStaticParams() {
   return SECTIONS.map((section) => ({ slug: section.slug }))

@@ -2,8 +2,8 @@ import { articleImageUrl, getAllArticles } from '@/lib/content'
 import { siteUrl } from '@/lib/site'
 
 // The feed is generated from the cached public archive and can safely be
-// served from the CDN for five minutes between newsroom updates.
-export const revalidate = 300
+// served from the CDN for fifteen minutes between newsroom updates.
+export const revalidate = 900
 
 function esc(value) {
   return String(value ?? '')
@@ -68,7 +68,7 @@ export async function GET() {
   return new Response(feed, {
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=86400',
     },
   })
 }

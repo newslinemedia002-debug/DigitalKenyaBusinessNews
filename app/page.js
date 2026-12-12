@@ -11,8 +11,9 @@ import NewsletterBand from '@/components/NewsletterBand'
 import styles from './page.module.css'
 
 // The front page prints from the stored archive, so it can be served from the
-// full route cache and refreshed in the background every 30 seconds.
-export const revalidate = 30
+// full route cache. Ten minutes keeps the regenerations (and the CPU they
+// cost) low; a newsroom publish still expires the page at once.
+export const revalidate = 600
 
 export async function generateMetadata() {
   // Sharing the front page should preview the day's lead story: the breaking

@@ -22,7 +22,9 @@ import StoryImage from '@/components/StoryImage'
 import MostRead from '@/components/MostRead'
 import styles from '@/app/article.module.css'
 
-export const revalidate = 60
+// A published story rarely changes, so the page stays in the route cache for
+// fifteen minutes. A newsroom edit expires it immediately.
+export const revalidate = 900
 
 export async function generateMetadata({ params }) {
   const { slug } = await params

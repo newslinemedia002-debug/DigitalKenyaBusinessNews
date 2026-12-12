@@ -87,7 +87,9 @@ function fallback(request) {
     status: 302,
     headers: {
       Location: new URL(FALLBACK_IMAGE, request.url).toString(),
-      'Cache-Control': 'no-store',
+      // Cache the miss too: a dead picture must not call the function again on
+      // every page view. One day is enough for a publisher to come back.
+      'Cache-Control': 'public, max-age=3600, s-maxage=86400',
     },
   })
 }
@@ -141,7 +143,10 @@ export async function GET(request) {
       headers: {
         'Content-Type': type,
         'Content-Length': String(bytes.byteLength),
-        'Cache-Control': 'public, max-age=86400, s-maxage=604800, immutable',
+        // Publisher pictures never change under the same URL. A year at the
+        // edge turns this route into one function call per picture, not one
+        // per view; that is what keeps origin transfer down.
+        'Cache-Control': 'public, max-age=604800, s-maxage=31536000, stale-while-revalidate=604800, immutable',
         'X-Content-Type-Options': 'nosniff',
       },
     })

@@ -3,9 +3,9 @@ import { SITE_NAME, siteUrl } from '@/lib/site'
 import StoryCard from '@/components/StoryCard'
 import styles from '@/app/inner.module.css'
 
-// The wire changes only when the desk syncs, so a 30-second cache is enough
-// to keep the page current while making repeat visits instant.
-export const revalidate = 30
+// The wire changes only when the desk syncs, once a day, so ten minutes in the
+// route cache costs nothing in freshness.
+export const revalidate = 600
 
 export const metadata = {
   title: 'The wire — headlines from other newsrooms',
